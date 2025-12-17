@@ -1,0 +1,109 @@
+##################################################################
+# to_morse_digit_string.ys - Convert an arr block of len digits  
+# (0..9) to 5-character Morse code strings and store in buff.
+# Return the sum of digits contained in arr.
+# Include your name and ID here.
+# Describe how and why you modified the baseline code.
+##################################################################
+# Do not modify this portion
+# Function prologue.
+# %rdi = arr, %rsi = buff, %rdx = len
+to_morse_digit_string:
+##################################################################
+# You can modify this portion
+    xorq %rax, %rax          # sum = 0
+
+    andq %rdx, %rdx
+    jle Done
+
+DigitLoop:
+    mrmovq (%rdi), %r9       # r9 = d
+    addq   %r9, %rax         # sum += d
+
+    rrmovq %rsi, %r10        # temp = buff
+    xorq   %r11, %r11        # i = 0
+
+CharLoop:
+    rrmovq %r11, %r12        # if (i >= 5) break;
+    irmovq $5, %r8
+    subq   %r8, %r12         # i - 5
+    jge    AfterChars
+
+    # Decide ch for this position
+    # if (d == 0) ch = '-';
+    # else if (d <= 5)  ch = (i < d ? '.' : '-');
+    # else { dashes = d - 5; ch = (i < dashes ? '-' : '.'); }
+
+    # d == 0 ?
+    rrmovq %r9, %r14
+    andq  %r14, %r14
+    jne   NotZeroDigit
+
+    irmovq $45, %r13         # ch = '-'
+    jmp   HaveChar
+
+NotZeroDigit:
+    rrmovq %r9, %r14         # d <= 5 ?
+    irmovq $5, %r8
+    subq   %r8, %r14         # d - 5
+    jg     Digit6to9         # d > 5 -> 6..9 case
+
+    # 1..5 case: if (i < d) '.' else '-'
+    rrmovq %r11, %rbx        # i - d
+    subq   %r9, %rbx
+    jl     DotCase_1to5
+
+    irmovq $45, %r13         # '-'
+    jmp    HaveChar
+
+DotCase_1to5:
+    irmovq $46, %r13         # '.'
+    jmp    HaveChar
+
+Digit6to9:
+    # Real Morse for 6..9: leading (d - 5) dashes, then dots.
+    rrmovq %r9, %r14         # r14 = d
+    irmovq $5, %r8
+    subq   %r8, %r14         # r14 = d - 5 = number of leading dashes
+
+    rrmovq %r11, %rbx        # i - dashes
+    subq   %r14, %rbx
+    jl     DashCase_6to9     # i < dashes -> '-'
+
+    irmovq $46, %r13         # '.'
+    jmp    HaveChar
+
+DashCase_6to9:
+    irmovq $45, %r13         # '-'
+
+HaveChar:
+    rmmovq %r13, (%r10)      # *temp = ch
+
+    irmovq $1, %r8
+    addq   %r8, %r10         # temp++
+    irmovq $1, %r8
+    addq   %r8, %r11         # i++
+
+    jmp    CharLoop
+
+AfterChars:
+    irmovq $1, %r8           # len--
+    subq   %r8, %rdx
+
+    irmovq $8, %r8           # arr++
+    addq   %r8, %rdi
+
+    irmovq $5, %r8           # buff += 5
+    addq   %r8, %rsi
+
+    andq %rdx, %rdx
+    jg   DigitLoop
+
+##################################################################
+# Do not modify the following section of code
+# Function epilogue.
+Done:
+    ret
+##################################################################
+# Keep the following label at the end of your function
+End:
